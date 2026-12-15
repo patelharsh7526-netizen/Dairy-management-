@@ -1,0 +1,58 @@
+{
+  "name": "vasna-dairy-manager-win32",
+  "version": "2.0.0",
+  "description": "Dairy Manager (VASNA (BO) M.P.C.S.LTD. - 68) — Offline-first Windows 7 32-bit Electron Desktop App with SQLite and Supabase Cloud Sync",
+  "main": "main.js",
+  "author": "Vasna Dairy Cooperative Society",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "test": "node scripts/test-app.js",
+    "build:win32": "electron-builder --win nsis --ia32"
+  },
+  "dependencies": {
+    "sql.js": "1.10.3"
+  },
+  "devDependencies": {
+    "electron": "22.3.27",
+    "electron-builder": "24.13.3"
+  },
+  "build": {
+    "appId": "org.vasnadairy.manager",
+    "productName": "MyDesktopApp",
+    "copyright": "Copyright © 2026 Vasna Dairy Cooperative Society",
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "files": [
+      "index.html",
+      "main.js",
+      "preload.js",
+      "src/**/*",
+      "database/**/*",
+      "cloud/**/*",
+      "package.json"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "ia32"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Dairy Manager",
+      "artifactName": "MyDesktopApp-Setup-Windows7-32bit.exe"
+    }
+  }
+}
