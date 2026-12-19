@@ -253,6 +253,47 @@ async function run() {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 
+  await test('SQLite store skips clean close export and writes typed-array views correctly', () => {
+    const os = require('os');
+    const { SqliteStore } = require('../database/sqlite-store');
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vasna-close-test-'));
+    try {
+      const store = new SqliteStore({ userDataDir: tmpDir });
+      let exportCalls = 0;
+      let closeCalls = 0;
+      store.db = {
+        export() {
+          exportCalls++;
+          return new Uint8Array([90, 1, 2, 91]).subarray(1, 3);
+        },
+        close() { closeCalls++; }
+      };
+
+      store.close();
+      assert.strictEqual(exportCalls, 0, 'A clean database should not be exported on close');
+      assert.strictEqual(closeCalls, 1);
+      assert.strictEqual(store.db, null);
+
+      store.db = {
+        export() {
+          exportCalls++;
+          return new Uint8Array([90, 1, 2, 91]).subarray(1, 3);
+        },
+        close() { closeCalls++; }
+      };
+      store._dirty = true;
+      store.close();
+      assert.strictEqual(exportCalls, 1, 'A dirty database should be exported once on close');
+      assert.strictEqual(closeCalls, 2);
+      assert.deepStrictEqual(Array.from(fs.readFileSync(store.dbPath)), [1, 2]);
+      assert.strictEqual(store._dirty, false);
+    } finally {
+      const dbPath = path.join(tmpDir, 'vasna_dairy.sqlite');
+      if (fs.existsSync(dbPath)) fs.unlinkSync(dbPath);
+      fs.rmdirSync(tmpDir);
+    }
+  });
+
   console.log(`\nCompleted: ${passed} test(s) passed.`);
   if (process.exitCode) process.exit(process.exitCode);
 }

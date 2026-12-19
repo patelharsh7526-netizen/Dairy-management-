@@ -429,8 +429,16 @@ if (!gotLock) {
   });
 
   app.on('window-all-closed', () => {
-    if (syncEngine) syncEngine.stopAutoSync();
-    if (store) store.close();
+    try {
+      if (syncEngine) syncEngine.stopAutoSync();
+    } catch (err) {
+      console.error('Failed to stop automatic sync on app close:', err);
+    }
+    try {
+      if (store) store.close();
+    } catch (err) {
+      console.error('Failed to close database store on app close:', err);
+    }
     if (process.platform !== 'darwin') app.quit();
   });
 }

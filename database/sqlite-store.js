@@ -5,6 +5,8 @@ const path = require('path');
 const crypto = require('crypto');
 const { runMigrations } = require('./migrations');
 
+const fallbackIfNull = (value, fallback) => value === null || value === undefined ? fallback : value;
+
 class SqliteStore {
   constructor(options = {}) {
     this.userDataDir = options.userDataDir || process.cwd();
@@ -12,6 +14,7 @@ class SqliteStore {
     this.sqlJsFactory = options.sqlJsFactory || null;
     this.db = null;
     this.SQL = null;
+    this._dirty = false;
   }
 
   async init() {
@@ -78,10 +81,12 @@ class SqliteStore {
 
   persist() {
     if (!this.db) return;
+    this._dirty = true;
     const data = this.db.export();
     const tmpPath = `${this.dbPath}.tmp`;
-    fs.writeFileSync(tmpPath, Buffer.from(data));
+    fs.writeFileSync(tmpPath, Buffer.from(data.buffer, data.byteOffset, data.byteLength));
     fs.renameSync(tmpPath, this.dbPath);
+    this._dirty = false;
   }
 
   _queryAll(sql, params = []) {
@@ -325,7 +330,7 @@ class SqliteStore {
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);`,
           [
             String(s.id),
-            Number(s.slipNo ?? s.no ?? (idx + 1)),
+            Number(fallbackIfNull(s.slipNo, fallbackIfNull(s.no, idx + 1))),
             String(s.date || ''),
             String(s.slipDate || s.date || ''),
             String(s.time || ''),
@@ -344,12 +349,12 @@ class SqliteStore {
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
           [
             String(mk.id),
-            Number(mk.serialNo ?? mk.no ?? (idx + 1)),
+            Number(fallbackIfNull(mk.serialNo, fallbackIfNull(mk.no, idx + 1))),
             String(mk.date || ''),
             String(mk.time || ''),
-            String(mk.milkType ?? mk.type ?? 'ભેંસ'),
-            String(mk.paymentType ?? mk.pay ?? 'cash'),
-            String(mk.customerName ?? mk.customer ?? ''),
+            String(fallbackIfNull(mk.milkType, fallbackIfNull(mk.type, 'ભેંસ'))),
+            String(fallbackIfNull(mk.paymentType, fallbackIfNull(mk.pay, 'cash'))),
+            String(fallbackIfNull(mk.customerName, fallbackIfNull(mk.customer, ''))),
             Number(mk.liters || 0),
             Number(mk.rate || 0),
             Number(mk.amount || 0),
@@ -476,9 +481,20 @@ class SqliteStore {
 
   close() {
     if (this.db) {
-      this.persist();
-      this.db.close();
+      if (this._dirty) {
+        try {
+          this.persist();
+        } catch (err) {
+          console.error('Failed to persist SQLite database on close:', err);
+        }
+      }
+      try {
+        this.db.close();
+      } catch (err) {
+        console.error('Failed to close SQLite database:', err);
+      }
       this.db = null;
+      this._dirty = false;
     }
   }
 }
