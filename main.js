@@ -187,7 +187,98 @@ function registerIpcHandlers() {
     return restoreSqliteFile(store, res.filePaths[0]);
   });
 
-  ipcMain.handle('print:silent', (event) => {
+  ipcMain.handle('print:silent', (event, opts) => {
+    if (opts && opts.html) {
+      return new Promise((resolve) => {
+        let printWindow = null;
+        let completed = false;
+        const complete = (result) => {
+          if (completed) return;
+          completed = true;
+          if (printWindow && !printWindow.isDestroyed()) printWindow.close();
+          resolve(result);
+        };
+        const cssVars = opts.cssVars && typeof opts.cssVars === 'object' ? opts.cssVars : {};
+        const cssValue = (name, fallback) => {
+          const raw = cssVars[name];
+          if (raw === undefined || raw === null || raw === '') return fallback;
+          const value = Number(raw);
+          return Number.isFinite(value) ? value : fallback;
+        };
+        const fallbackToDialog = (failureReason) => {
+          if (!printWindow || printWindow.isDestroyed()) {
+            complete({ ok: false, silent: true, error: failureReason || 'Print window was closed' });
+            return;
+          }
+          try {
+            printWindow.webContents.print(
+              { silent: false, printBackground: false, margins: { marginType: 'none' } },
+              (ok, reason) => {
+                complete({ ok, silent: false, error: ok ? null : (reason || failureReason) });
+              }
+            );
+          } catch (err) {
+            complete({ ok: false, silent: false, error: err.message || failureReason });
+          }
+        };
+
+        try {
+          const documentHtml = `<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+@page{size:80mm auto;margin:0;}
+html,body{background:#fff!important;color:#000!important;margin:0!important;padding:0!important}
+#pos-print-area{display:block;padding:2mm 0 8mm;background:#fff;color:#000;--w:${cssValue('w', 60)};--sn:${cssValue('sn', 15)}px;--sa:${cssValue('sa', 46)}px;--sl:${cssValue('sl', 22)}px;--wl:${cssValue('wl', 700)};--sd:${cssValue('sd', 12)}px}
+.pos-slip-box,.pos-rec-box{width:calc(var(--w)*1mm);margin:0 auto;border:2.5px solid #000;padding:3mm;color:#000;font-family:"Noto Sans Gujarati","Inter",sans-serif;text-align:center}
+.pos-slip-box .pn{font-size:var(--sn);font-weight:700;border-bottom:2px solid #000;padding-bottom:2mm;margin-bottom:2mm}
+.pos-slip-box .pam{font-size:var(--sa);font-weight:800;line-height:1.1}
+.pos-slip-box .pl{font-size:var(--sl);font-weight:var(--wl);margin:1.5mm 0 2.5mm}
+.pos-slip-box .pd{display:flex;justify-content:space-between;font-size:var(--sd);font-weight:600;border-top:2px solid #000;padding-top:2mm}
+.pos-rec-box{text-align:left}
+.pos-rec-box .rt{text-align:center;font-weight:800;font-size:var(--sn);border-bottom:2px solid #000;padding-bottom:2mm;margin-bottom:2mm}
+.pos-rec-box .rw{display:flex;justify-content:space-between;font-size:14px;padding:1mm 0}
+.pos-rec-box .rw.tot{border-top:2px solid #000;margin-top:2mm;padding-top:2mm;font-weight:800;font-size:16px}
+</style>
+</head>
+<body><div id="pos-print-area">${opts.html}</div></body>
+</html>`;
+          printWindow = new BrowserWindow({
+            show: false,
+            width: 320,
+            height: 480,
+            backgroundColor: '#ffffff',
+            webPreferences: {
+              contextIsolation: true,
+              nodeIntegration: false,
+              sandbox: false
+            }
+          });
+          printWindow.webContents.once('did-finish-load', () => {
+            try {
+              printWindow.webContents.print(
+                { silent: true, printBackground: false, margins: { marginType: 'none' } },
+                (success, failureReason) => {
+                  if (success) {
+                    complete({ ok: true, silent: true });
+                  } else {
+                    fallbackToDialog(failureReason);
+                  }
+                }
+              );
+            } catch (err) {
+              fallbackToDialog(err.message);
+            }
+          });
+          printWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(documentHtml)}`)
+            .catch((err) => complete({ ok: false, error: err.message }));
+        } catch (err) {
+          complete({ ok: false, error: err.message });
+        }
+      });
+    }
+
     return new Promise((resolve) => {
       try {
         event.sender.print(

@@ -13,7 +13,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   exportBackupJson: () => ipcRenderer.invoke('db:export-json'),
   exportSqliteFile: () => ipcRenderer.invoke('db:export-sqlite'),
   restoreSqliteFile: () => ipcRenderer.invoke('db:restore-sqlite'),
-  printSilent: () => ipcRenderer.invoke('print:silent'),
+  printSilent: (opts) => ipcRenderer.invoke('print:silent', opts),
   sendEmailWebhook: (data) => ipcRenderer.invoke('email:send-webhook', data),
   cloud: {
     getStatus: () => ipcRenderer.invoke('cloud:get-status'),

@@ -1,5 +1,7 @@
 "use strict";
 
+const focusIfPresent=selector=>{const element=$(selector);if(element)element.focus();};
+
 function afterRender(p){
   const pb=$('#btn-print-page');if(pb)pb.onclick=()=>window.print();
   if(p==='payroll-bank'){
@@ -87,7 +89,7 @@ function afterRender(p){
     }else if(srSubTab==='email'){
       const ec=S().signRegister.emailConfig;
       $('#btn-sr-email-upload').onclick=()=>$('#sr-file-input').click();
-      if($('#btn-sr-go-settings'))$('#btn-sr-go-settings').onclick=()=>{go('settings');setTimeout(()=>{$('#card-sr-settings')?.scrollIntoView({behavior:'smooth',block:'start'});},50);};
+      if($('#btn-sr-go-settings'))$('#btn-sr-go-settings').onclick=()=>{go('settings');setTimeout(()=>{const card=$('#card-sr-settings');if(card)card.scrollIntoView({behavior:'smooth',block:'start'});},50);};
       if($('#btn-sr-email-dl'))$('#btn-sr-email-dl').onclick=()=>{
         if(!srOriginalFile)return;
         const u=URL.createObjectURL(srOriginalFile),a=document.createElement('a');a.href=u;a.download=srOriginalFile.name;a.click();URL.revokeObjectURL(u);
@@ -207,7 +209,7 @@ function afterRender(p){
       $('#mk-a').value=a.toFixed(2);$('#mk-big-l').textContent=toGu(l.toFixed(1));$('#mk-big-a').textContent=toGu(a.toFixed(2));
     };
     $('#mk-l').oninput=updMk;$('#mk-r').oninput=updMk;$('#mk-smp').onchange=updMk;
-    $('#btn-mk-dep').onclick=()=>{milkPay='deposit';go('pos-milk');setTimeout(()=>$('#mk-cust')?.focus(),30);};
+    $('#btn-mk-dep').onclick=()=>{milkPay='deposit';go('pos-milk');setTimeout(()=>focusIfPresent('#mk-cust'),30);};
     $('#btn-mk-set').onclick=()=>go('settings');
     $('#btn-mk-ref').onclick=()=>{go('pos-milk');toast('યાદી તાજી કરી');};
     $('#btn-mk-add').onclick=()=>{
@@ -514,11 +516,12 @@ document.addEventListener('change',e=>{
     const m=MONTHS[pm.month];
     P().labels[k]=k==='regular'?`${m.gu} - ${toGu(pm.year)}`:k==='bonus'?`દિવાળી બોનસ - ${toGu(pm.year)}`:`રજા પગાર - ${toGu(pm.year)}`;
     if(k==='leave'&&t.dataset.pmF==='year'){
-      const savedLv=P().yearlySnapshots?.leaves?.[String(pm.year)];
+      const snapshots=P().yearlySnapshots;
+      const savedLv=snapshots&&snapshots.leaves&&snapshots.leaves[String(pm.year)];
       if(savedLv&&savedLv.template){
         P().leaveSlabTemplate=clone(savedLv.template);
         P().employees.forEach(emp=>{
-          const ed=savedLv.empData?.[String(emp.id)];
+          const ed=savedLv.empData&&savedLv.empData[String(emp.id)];
           if(ed){emp.leave.days=num(ed.days);emp.leave.periods=clone(ed.periods);}
         });
       }else{
@@ -562,7 +565,13 @@ document.addEventListener('change',e=>{
 });
 
 /* Modals & Forms */
-$('#btn-modal-print').onclick=()=>window.print();
+$('#btn-modal-print').onclick=()=>{
+  const body=document.body;
+  const afterPrint=()=>body.classList.remove('printing-modal');
+  body.classList.add('printing-modal');
+  window.addEventListener('afterprint',afterPrint,{once:true});
+  window.print();
+};
 $('#btn-theme').onclick=()=>{S().society.theme=S().society.theme==='dark'?'light':'dark';applyGlobalThemeAndVars();saveDB();};
 $('#btn-top-shortcuts').onclick=openShortcutsModal;
 $('#scm-close').onclick=()=>$('#shortcuts-modal').classList.add('hidden');
@@ -623,21 +632,24 @@ document.addEventListener('keydown',e=>{
     if(e.key===sc.slip1){e.preventDefault();printPosSlip(S().pos.slip1.amount,S().pos.slip1.text,'Slip 1',todayIso());return;}
     if(e.key===sc.slip2){e.preventDefault();printPosSlip(S().pos.slip2.amount,S().pos.slip2.text,'Slip 2',todayIso());return;}
     if(e.key==='Enter'&&!e.repeat&&(e.target===document.body||['pos-a3','pos-d3','pos-t3'].includes(e.target.id))){
-      e.preventDefault();const v=num($('#pos-a3')?.value);if(v>0)printPosSlip(v,$('#pos-t3')?.value||S().pos.customSlipText,'Custom',$('#pos-d3')?.value);else toast('Enter an amount');return;
+      e.preventDefault();
+      const amountInput=$('#pos-a3'),textInput=$('#pos-t3'),dateInput=$('#pos-d3');
+      const v=num(amountInput?amountInput.value:undefined);
+      if(v>0)printPosSlip(v,(textInput&&textInput.value)||S().pos.customSlipText,'Custom',dateInput?dateInput.value:undefined);else toast('Enter an amount');return;
     }
     if(e.key==='Escape'){const a3=$('#pos-a3');if(a3){a3.value='';a3.focus();}return;}
   }else if(curPage==='pos-milk'&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
-    if(e.key==='Enter'&&!e.repeat){e.preventDefault();if(e.target.id==='mk-cust')$('#mk-l')?.focus();else $('#btn-mk-add')?.click();return;}
+    if(e.key==='Enter'&&!e.repeat){e.preventDefault();if(e.target.id==='mk-cust')focusIfPresent('#mk-l');else{const addButton=$('#btn-mk-add');if(addButton)addButton.click();}return;}
     if(e.target.tagName==='INPUT'&&['text','number'].includes(e.target.type))return;
     const k=e.key.toLowerCase();
-    if(k===sc.milkBuf.toLowerCase()){e.preventDefault();milkType='ભેંસ';go('pos-milk');setTimeout(()=>$('#mk-l')?.focus(),30);}
-    else if(k===sc.milkCow.toLowerCase()){e.preventDefault();milkType='ગાય';go('pos-milk');setTimeout(()=>$('#mk-l')?.focus(),30);}
-    else if(k===sc.milkCash.toLowerCase()){e.preventDefault();milkPay='cash';go('pos-milk');setTimeout(()=>$('#mk-l')?.focus(),30);}
-    else if(k===sc.milkDep.toLowerCase()){e.preventDefault();milkPay='deposit';go('pos-milk');setTimeout(()=>$('#mk-cust')?.focus(),30);}
+    if(k===sc.milkBuf.toLowerCase()){e.preventDefault();milkType='ભેંસ';go('pos-milk');setTimeout(()=>focusIfPresent('#mk-l'),30);}
+    else if(k===sc.milkCow.toLowerCase()){e.preventDefault();milkType='ગાય';go('pos-milk');setTimeout(()=>focusIfPresent('#mk-l'),30);}
+    else if(k===sc.milkCash.toLowerCase()){e.preventDefault();milkPay='cash';go('pos-milk');setTimeout(()=>focusIfPresent('#mk-l'),30);}
+    else if(k===sc.milkDep.toLowerCase()){e.preventDefault();milkPay='deposit';go('pos-milk');setTimeout(()=>focusIfPresent('#mk-cust'),30);}
   }else if(curPage==='pos-passes'){
-    if(e.key==='Enter'&&!e.repeat&&(e.target===document.body||['pass-no','pass-date'].includes(e.target.id))){e.preventDefault();$('#btn-pass-print')?.click();}
+    if(e.key==='Enter'&&!e.repeat&&(e.target===document.body||['pass-no','pass-date'].includes(e.target.id))){e.preventDefault();const printButton=$('#btn-pass-print');if(printButton)printButton.click();}
   }else if(curPage==='tx-entry'){
-    if(e.key==='Enter'&&e.target.id==='ntx-sab'){e.preventDefault();$('#ntx-amt')?.focus();}
+    if(e.key==='Enter'&&e.target.id==='ntx-sab'){e.preventDefault();focusIfPresent('#ntx-amt');}
   }
 });
 

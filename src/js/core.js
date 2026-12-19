@@ -9,15 +9,16 @@ if(typeof window.pdfjsLib!=='undefined'){
    ========================================================================== */
 const $=s=>document.querySelector(s);
 const $$=s=>Array.from(document.querySelectorAll(s));
-const num=v=>{const n=parseFloat(String(v??'').replace(/,/g,''));return Number.isFinite(n)?n:0;};
+const fallbackIfNull=(value,fallback)=>value===null||value===undefined?fallback:value;
+const num=v=>{const n=parseFloat(String(fallbackIfNull(v,'')).replace(/,/g,''));return Number.isFinite(n)?n:0;};
 const round2=n=>Math.round((n+Number.EPSILON)*100)/100;
 const fmt=(n,d=0)=>Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});
-const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const esc=s=>String(fallbackIfNull(s,'')).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const clone=o=>JSON.parse(JSON.stringify(o));
 const sum=(a,fn)=>a.reduce((t,x,i)=>t+num(fn?fn(x,i):x),0);
 const pad2=n=>String(n).padStart(2,'0');
 const GU_DIG=['૦','૧','૨','૩','૪','૫','૬','૭','૮','૯'];
-const toGu=v=>String(v??'').replace(/\d/g,d=>GU_DIG[+d]);
+const toGu=v=>String(fallbackIfNull(v,'')).replace(/\d/g,d=>GU_DIG[+d]);
 const todayIso=()=>{const d=new Date();return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;};
 const dmy=iso=>{if(!iso||!iso.includes('-'))return iso||'';const [y,m,d]=iso.split('-');return `${d}-${m}-${y}`;};
 const nowHms=()=>{const d=new Date();return `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;};
@@ -369,15 +370,15 @@ function normalizeRestoredDB(raw){
     leaveSlabTemplate:Array.isArray(p1.leaveSlabTemplate)?p1.leaveSlabTemplate:def.modules.payroll.leaveSlabTemplate,
     employees:Array.isArray(p1.employees)?p1.employees.map(e=>({
       id:e.id,
-      orderNo:num(e.orderNo??e.kram)||e.id,
-      nameGu:e.nameGu??e.gu??'',
-      nameEn:e.nameEn??e.en??'',
-      bankAccountNo:e.bankAccountNo??e.ac??'',
+      orderNo:num(fallbackIfNull(e.orderNo,e.kram))||e.id,
+      nameGu:fallbackIfNull(e.nameGu,fallbackIfNull(e.gu,'')),
+      nameEn:fallbackIfNull(e.nameEn,fallbackIfNull(e.en,'')),
+      bankAccountNo:fallbackIfNull(e.bankAccountNo,fallbackIfNull(e.ac,'')),
       salary:e.salary?{...e.salary}:{basic:num(e.basic),allowance:num(e.allowance),bmc:num(e.bmc),loan:num(e.loan),tax:num(e.tax)},
-      bonusAmount:num(e.bonusAmount??e.bonus),
+      bonusAmount:num(fallbackIfNull(e.bonusAmount,e.bonus)),
       leave:e.leave?clone(e.leave):{
         days:num(e.leaveDays),
-        periods:(e.periods||[]).map(pr=>({salYear:pr.salYear,fromMonth:pr.fromMonth,toMonth:pr.toMonth,months:num(pr.months),basic:num(pr.basic),allowance:num(pr.allowance??pr.allow)}))
+        periods:(e.periods||[]).map(pr=>({salYear:pr.salYear,fromMonth:pr.fromMonth,toMonth:pr.toMonth,months:num(pr.months),basic:num(pr.basic),allowance:num(fallbackIfNull(pr.allowance,pr.allow))}))
       },
       pf:e.pf&&!Array.isArray(e.pf)?{...e.pf}:{openingBalance:num(e.pfOpening),monthlyContribution:num(e.monthlyPf)}
     })):def.modules.payroll.employees
@@ -387,9 +388,9 @@ function normalizeRestoredDB(raw){
     rawLines:Array.isArray(sr1.rawLines)?sr1.rawLines:[],
     records:Array.isArray(sr1.records)?sr1.records.map((r,i)=>({
       id:r.id||('sr_'+(i+1)),
-      serialNo:num(r.serialNo??r.no)||i+1,
-      accountNo:r.accountNo??r.acNo??'',
-      memberCode:r.memberCode??r.code??'',
+      serialNo:num(fallbackIfNull(r.serialNo,r.no))||i+1,
+      accountNo:fallbackIfNull(r.accountNo,fallbackIfNull(r.acNo,'')),
+      memberCode:fallbackIfNull(r.memberCode,fallbackIfNull(r.code,'')),
       farmerName:r.farmerName||'',
       amount:num(r.amount),
       withdrawAmount:r.withdrawAmount!==undefined?r.withdrawAmount:''
@@ -404,21 +405,21 @@ function normalizeRestoredDB(raw){
       nextMealPassNo:num(pos1.mealPass&&pos1.mealPass.next)||1
     },
     slips:slips1.map((s,i)=>({
-      id:s.id||i+1,slipNo:num(s.slipNo??s.no)||i+1,date:s.date||todayIso(),time:s.time||'00:00:00',
+      id:s.id||i+1,slipNo:num(fallbackIfNull(s.slipNo,s.no))||i+1,date:s.date||todayIso(),time:s.time||'00:00:00',
       type:s.type||'Custom',text:s.text||'',amount:num(s.amount),slipDate:s.slipDate||s.on||s.date||todayIso()
     })),
     milkSales:milk1.map((r,i)=>({
-      id:r.id||i+1,serialNo:num(r.serialNo??r.sr)||i+1,date:r.date||todayIso(),time:r.time||'00:00:00',
-      milkType:r.milkType??r.milk??'ભેંસ',liters:num(r.liters??r.liter),rate:num(r.rate),amount:num(r.amount),
-      paymentType:r.paymentType??r.ptype??'cash',customerName:r.customerName??r.customer??'',isSample:Boolean(r.isSample??r.sample)
+      id:r.id||i+1,serialNo:num(fallbackIfNull(r.serialNo,r.sr))||i+1,date:r.date||todayIso(),time:r.time||'00:00:00',
+      milkType:fallbackIfNull(r.milkType,fallbackIfNull(r.milk,'ભેંસ')),liters:num(fallbackIfNull(r.liters,r.liter)),rate:num(r.rate),amount:num(r.amount),
+      paymentType:fallbackIfNull(r.paymentType,fallbackIfNull(r.ptype,'cash')),customerName:fallbackIfNull(r.customerName,fallbackIfNull(r.customer,'')),isSample:Boolean(fallbackIfNull(r.isSample,r.sample))
     }))
   };
   const txRows1=Array.isArray(tx1.rows)?tx1.rows:[];
   out.modules.transactions={
     nextId:num(tx1.nextId)||(txRows1.length?Math.max(...txRows1.map(r=>num(r.id)))+1:1),
     records:txRows1.map(r=>({
-      id:num(r.id),date:r.date||r.entry_date||todayIso(),sabhasadNo:num(r.sabhasadNo??r.sabhasad_no),
-      amount:num(r.amount),fee:num(r.fee??r.transaction_fee)
+      id:num(r.id),date:r.date||r.entry_date||todayIso(),sabhasadNo:num(fallbackIfNull(r.sabhasadNo,r.sabhasad_no)),
+      amount:num(r.amount),fee:num(fallbackIfNull(r.fee,r.transaction_fee))
     }))
   };
   return out;
@@ -518,22 +519,52 @@ function syncPrintStyle(isPos){
   const st=$('#dynamic-print-style');if(st)st.textContent=css;
 }
 
-function triggerPosPrint(cb){
+let posPrintBusy=false;
+async function triggerPosPrint(cb){
+  if(posPrintBusy)return;
+  posPrintBusy=true;
   document.body.classList.add('printing-pos');
   syncPrintStyle(true);
-  let cleaned=false;
-  const done=()=>{
-    if(cleaned)return;cleaned=true;
+  let didPrint=false;
+  try{
+    if(window.electronAPI&&typeof window.electronAPI.printSilent==='function'){
+      const pos=S().pos||{},layout=pos.layout||{};
+      const result=await window.electronAPI.printSilent({
+        html:$('#pos-print-area').innerHTML,
+        cssVars:{
+          w:layout.widthMm||60,
+          sn:layout.fontNamePx||15,
+          sa:layout.fontAmountPx||46,
+          sl:layout.fontTextPx||22,
+          wl:layout.boldText?700:500,
+          sd:layout.fontDatePx||12
+        }
+      });
+      if(result&&result.ok===false){
+        toast(`POS print failed: ${result.error||'No printer accepted the job'}`);
+        return;
+      }
+    }else{
+      await new Promise((resolve,reject)=>{
+        const afterPrint=()=>resolve();
+        window.addEventListener('afterprint',afterPrint,{once:true});
+        try{
+          window.print();
+        }catch(err){
+          window.removeEventListener('afterprint',afterPrint);
+          reject(err);
+        }
+      });
+    }
+    didPrint=true;
+  }catch(err){
+    toast(`POS print failed: ${err&&err.message?err.message:'Unknown error'}`);
+  }finally{
     document.body.classList.remove('printing-pos');
     syncPrintStyle(false);
-    if(cb)cb();
-  };
-  window.addEventListener('afterprint',done,{once:true});
-  if(window.electronAPI&&typeof window.electronAPI.printSilent==='function'){
-    window.electronAPI.printSilent();setTimeout(done,350);
-  }else{
-    window.print();setTimeout(done,600);
+    posPrintBusy=false;
   }
+  if(didPrint&&cb)cb();
 }
 
 const VIEWS={
