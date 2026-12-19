@@ -31,7 +31,7 @@ class SupabaseClient {
     this.session = session || null;
   }
 
-  _request(method, endpointPath, bodyObj = null, extraHeaders = {}) {
+  _request(method, endpointPath, bodyObj = null, extraHeaders = {}, options = {}) {
     return new Promise((resolve, reject) => {
       if (!this.isConfigured()) {
         return reject(new Error('Cloud sync is not configured with HTTPS Supabase URL and Anon Key.'));
@@ -43,7 +43,7 @@ class SupabaseClient {
         'Content-Type': 'application/json',
         ...extraHeaders
       };
-      if (this.session && this.session.access_token && !headers.Authorization) {
+      if (!options.skipSessionAuthorization && this.session && this.session.access_token && !headers.Authorization) {
         headers.Authorization = `Bearer ${this.session.access_token}`;
       }
       if (bodyStr !== null) {
@@ -94,13 +94,18 @@ class SupabaseClient {
     });
   }
 
+  _anonKeyHeaders() {
+    if (this.anonKey.indexOf('sb_publishable_') === 0) return {};
+    return { Authorization: `Bearer ${this.anonKey}` };
+  }
+
   async testConnection() {
     if (!this.isConfigured()) {
       throw new Error("Enter a valid HTTPS Supabase URL and Anon Key first.");
     }
     // Check GoTrue settings endpoint (requires valid apikey & HTTPS)
-    const res = await this._request("GET", "/auth/v1/settings", null, {
-      Authorization: `Bearer ${this.anonKey}`
+    const res = await this._request("GET", "/auth/v1/settings", null, this._anonKeyHeaders(), {
+      skipSessionAuthorization: true
     });
     return { ok: true, status: res.status };
   }
@@ -110,7 +115,8 @@ class SupabaseClient {
       'POST',
       '/auth/v1/token?grant_type=password',
       { email, password },
-      { Authorization: `Bearer ${this.anonKey}` }
+      this._anonKeyHeaders(),
+      { skipSessionAuthorization: true }
     );
     this.session = res.data;
     return this.session;
@@ -124,7 +130,8 @@ class SupabaseClient {
       'POST',
       '/auth/v1/token?grant_type=refresh_token',
       { refresh_token: this.session.refresh_token },
-      { Authorization: `Bearer ${this.anonKey}` }
+      this._anonKeyHeaders(),
+      { skipSessionAuthorization: true }
     );
     this.session = res.data;
     return this.session;

@@ -56,8 +56,8 @@ function loadCloudConfig() {
     try { saved = JSON.parse(fs.readFileSync(cfgPath, 'utf8')); } catch (_) {}
   }
   return {
-    url: saved.url || envFromUser.SUPABASE_URL || envFromApp.SUPABASE_URL || process.env.SUPABASE_URL || '',
-    anonKey: saved.anonKey || envFromUser.SUPABASE_ANON_KEY || envFromApp.SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY || ''
+    url: saved.url || envFromUser.SUPABASE_URL || envFromApp.SUPABASE_URL || process.env.SUPABASE_URL || 'https://wsuyzeaxozegeqjdfbvb.supabase.co',
+    anonKey: saved.anonKey || envFromUser.SUPABASE_ANON_KEY || envFromApp.SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY || 'sb_publishable_QzY18wmGFDWMEX7E0TAv8g_WNJW1eF1'
   };
 }
 

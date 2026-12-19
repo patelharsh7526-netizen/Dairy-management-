@@ -84,7 +84,7 @@ function vSettings(){
     </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:10px">
       <label><span>Supabase Project URL (HTTPS)</span><input type="url" id="cloud-url" placeholder="https://your-project.supabase.co" style="width:100%;margin-top:4px"></label>
-      <label><span>Supabase Anon Key (Public Client Key)</span><input type="text" id="cloud-anon" placeholder="eyJhbGciOi..." style="width:100%;margin-top:4px"></label>
+      <label><span>Supabase Publishable / Anon Key (Public Client Key)</span><input type="text" id="cloud-anon" placeholder="sb_publishable_... or eyJhbGciOi..." style="width:100%;margin-top:4px"></label>
       <label><span>Operator Email</span><input type="email" id="cloud-email" placeholder="operator@vasnadairy.org" style="width:100%;margin-top:4px"></label>
       <label><span>Operator Password</span><input type="password" id="cloud-pass" placeholder="••••••••" style="width:100%;margin-top:4px"></label>
     </div>

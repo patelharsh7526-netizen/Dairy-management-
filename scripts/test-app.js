@@ -4,6 +4,7 @@ const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+const EventEmitter = require('events');
 const { SupabaseClient } = require('../cloud/supabase-client');
 const { SyncEngine, resolveSnapshotConflict } = require('../cloud/sync-engine');
 
@@ -204,6 +205,68 @@ async function run() {
     assert.strictEqual(res.winner, 'remote-merged');
     assert.strictEqual(res.merged.modules.pos.slips.length, 2);
     assert.strictEqual(res.merged.modules.transactions.records.length, 2);
+  });
+
+  await test('Supabase publishable keys omit anon Bearer auth while snapshot calls use the session token', async () => {
+    const requests = [];
+    const transport = (options, callback) => {
+      requests.push(options);
+      const req = new EventEmitter();
+      req.setTimeout = () => {};
+      req.write = () => {};
+      req.end = () => {
+        const res = new EventEmitter();
+        res.statusCode = 200;
+        callback(res);
+        const body = options.path.indexOf('/token?') !== -1
+          ? JSON.stringify({ access_token: 'session-token', refresh_token: 'refresh-token', user: { id: 'user-1' } })
+          : options.path.indexOf('/dairy_snapshots') !== -1 && options.method === 'GET' ? '[]' : '{}';
+        process.nextTick(() => {
+          res.emit('data', Buffer.from(body));
+          res.emit('end');
+        });
+      };
+      req.destroy = (err) => req.emit('error', err);
+      return req;
+    };
+    const client = new SupabaseClient({
+      url: 'https://demo.supabase.co',
+      anonKey: 'sb_publishable_example',
+      session: { access_token: 'old-session-token', user: { id: 'user-1' } },
+      transport
+    });
+
+    await client.testConnection();
+    assert.strictEqual(requests[0].headers.apikey, 'sb_publishable_example');
+    assert.strictEqual(requests[0].headers.Authorization, undefined);
+
+    await client.signInWithPassword('operator@example.com', 'password');
+    assert.strictEqual(requests[1].headers.apikey, 'sb_publishable_example');
+    assert.strictEqual(requests[1].headers.Authorization, undefined);
+
+    await client.refreshSession();
+    assert.strictEqual(requests[2].headers.apikey, 'sb_publishable_example');
+    assert.strictEqual(requests[2].headers.Authorization, undefined);
+
+    await client.fetchLatestSnapshot('user-1');
+    assert.strictEqual(requests[3].headers.Authorization, 'Bearer session-token');
+
+    await client.upsertSnapshot({
+      userId: 'user-1',
+      deviceId: 'device-1',
+      clientUuid: 'client-1',
+      updatedAt: new Date().toISOString(),
+      snapshot: {}
+    });
+    assert.strictEqual(requests[4].headers.Authorization, 'Bearer session-token');
+
+    const jwtClient = new SupabaseClient({
+      url: 'https://demo.supabase.co',
+      anonKey: 'eyJhbGciOi_example',
+      transport
+    });
+    await jwtClient.testConnection();
+    assert.strictEqual(requests[5].headers.Authorization, 'Bearer eyJhbGciOi_example');
   });
 
   await test('SQLite store & SyncEngine integration (sql.js when installed)', async () => {
