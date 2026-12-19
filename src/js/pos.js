@@ -1,5 +1,7 @@
 "use strict";
 
+const posRupeeSvg='<span class="rupee-svg" aria-hidden="true"><svg viewBox="0 0 24 32" width="18" height="24" style="display:block;height:0.78em;width:auto"><rect x="2" y="3" width="20" height="3.2" fill="#000"/><rect x="2" y="9.5" width="20" height="3.2" fill="#000"/><path d="M5 4.5 H11.5 C15.2 4.5 17.5 6.8 17.5 10.2 C17.5 13.8 15 16.5 10.5 16.8 H6.2 L17.8 29 H13.4 L3.5 17.5 V14.2 H10.2 C12.8 14.2 14.2 12.6 14.2 10.3 C14.2 8.2 12.8 7 10.2 7 H5 Z" fill="#000"/></svg></span>';
+
 function vPosSlips(){
   const td=todayIso(),todaySlips=POS().slips.filter(s=>s.date===td),nextNo=POS().counters.nextSlipNo;
   const sp=S().pos,qTexts=['જમા','ઉધાર','દૂધ જમા','રોકડ','બચત'];
@@ -277,9 +279,9 @@ function openPosDaySummary(){
   });
   $('#btn-pdr-print').onclick=()=>{
     if(!posDayRes||!posDayRes.L.length){toast('No slips in range');return;}
-    const rows=Object.keys(posDayRes.byT).map(tp=>[`${tp} (${posDayRes.byT[tp].c})`,`₹${fmt(posDayRes.byT[tp].t,2)}`]);
-    if(posDayRes.f!==posDayRes.to){rows.push(['— By Date —','']);Object.keys(posDayRes.byD).sort().forEach(dt=>rows.push([`${dmy(dt)} (${posDayRes.byD[dt].c})`,`₹${fmt(posDayRes.byD[dt].t,2)}`]));}
-    printPosThermalDoc(S().society.nameGu,`Summary ${posDayRes.f===posDayRes.to?dmy(posDayRes.f):dmy(posDayRes.f)+' - '+dmy(posDayRes.to)}`,rows,['Total',`₹${fmt(posDayRes.tot,2)}`]);
+    const rows=Object.keys(posDayRes.byT).map(tp=>[`${tp} (${posDayRes.byT[tp].c})`,`Rs.${fmt(posDayRes.byT[tp].t,2)}`]);
+    if(posDayRes.f!==posDayRes.to){rows.push(['— By Date —','']);Object.keys(posDayRes.byD).sort().forEach(dt=>rows.push([`${dmy(dt)} (${posDayRes.byD[dt].c})`,`Rs.${fmt(posDayRes.byD[dt].t,2)}`]));}
+    printPosThermalDoc(S().society.nameGu,`Summary ${posDayRes.f===posDayRes.to?dmy(posDayRes.f):dmy(posDayRes.f)+' - '+dmy(posDayRes.to)}`,rows,['Total',`Rs.${fmt(posDayRes.tot,2)}`]);
   };
   runRange();$('#pos-info-modal').classList.remove('hidden');
 }
@@ -297,7 +299,7 @@ function printPosSlip(amount,text,type,onDate){
   const td=todayIso(),no=type==='Test'?POS().counters.nextSlipNo-1:POS().counters.nextSlipNo++;
   if(type!=='Test')POS().slips.push({id:Date.now()+Math.random(),slipNo:no,date:td,time:nowHms(),type,text,amount:num(amount),slipDate:onDate||td});
   saveDB();
-  $('#pos-print-area').innerHTML=`<div class="pos-slip-box"><div class="pn gu">${esc(S().society.nameGu)}</div><div class="pam">₹ ${num(amount)}</div><div class="pl gu">${esc(text)}</div><div class="pd"><span>Date: ${dmy(onDate||td)}</span><span>No: ${type==='Test'?'TEST':no}</span></div></div>`;
+  $('#pos-print-area').innerHTML=`<div class="pos-slip-box"><div class="pn gu">${esc(S().society.nameGu)}</div><div class="pam">${posRupeeSvg}<span>${num(amount)}</span></div><div class="pl gu">${esc(text)}</div><div class="pd"><span>Date: ${dmy(onDate||td)}</span><span>No: ${type==='Test'?'TEST':no}</span></div></div>`;
   triggerPosPrint(()=>{if(curPage==='pos-slips')go('pos-slips');toast(`${type} ₹${amount} printed (Slip #${no})`);});
 }
 

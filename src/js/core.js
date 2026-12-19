@@ -165,7 +165,7 @@ function buildDefaultDB(){
         milkTitle:'દૂધ વેચાણ પાવતી',
         buffaloRate:90,
         cowRate:50,
-        layout:{widthMm:60,offsetXMm:0,fontNamePx:15,fontAmountPx:46,fontTextPx:22,fontDatePx:12,boldText:true}
+        layout:{widthMm:66,offsetXMm:0,fontNamePx:15,fontAmountPx:46,fontTextPx:22,fontDatePx:12,boldText:true}
       },
       transactions:{feeRatePercent:0.5,feeMaxCap:20,printPaper:'A4 portrait'},
       shortcuts:{
@@ -333,7 +333,7 @@ function normalizeRestoredDB(raw){
     buffaloRate:s1.bufRate!==undefined?num(s1.bufRate):def.settings.pos.buffaloRate,
     cowRate:s1.cowRate!==undefined?num(s1.cowRate):def.settings.pos.cowRate,
     layout:{
-      widthMm:num(s1.posW)||60,offsetXMm:num(s1.posX)||0,
+      widthMm:num(s1.posW)||66,offsetXMm:num(s1.posX)||0,
       fontNamePx:num(s1.posSn)||15,fontAmountPx:num(s1.posSa)||46,
       fontTextPx:num(s1.posSl)||22,fontDatePx:num(s1.posSd)||12,
       boldText:s1.posBold!==undefined?Boolean(s1.posBold):true
@@ -461,7 +461,7 @@ function applyGlobalThemeAndVars(){
   const s=DB.settings;
   document.documentElement.setAttribute('data-theme',s.society.theme||'light');
   document.documentElement.style.setProperty('--print-row-height',s.signRegister.rowHeight||'30px');
-  document.documentElement.style.setProperty('--w',s.pos.layout.widthMm||60);
+  document.documentElement.style.setProperty('--w',s.pos.layout.widthMm||66);
   document.documentElement.style.setProperty('--x',s.pos.layout.offsetXMm||0);
   document.documentElement.style.setProperty('--sn',(s.pos.layout.fontNamePx||15)+'px');
   document.documentElement.style.setProperty('--sa',(s.pos.layout.fontAmountPx||46)+'px');
@@ -532,7 +532,7 @@ async function triggerPosPrint(cb){
       const result=await window.electronAPI.printSilent({
         html:$('#pos-print-area').innerHTML,
         cssVars:{
-          w:layout.widthMm||60,
+          w:layout.widthMm||66,
           sn:layout.fontNamePx||15,
           sa:layout.fontAmountPx||46,
           sl:layout.fontTextPx||22,

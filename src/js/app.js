@@ -219,7 +219,7 @@ function afterRender(p){
       const sr=POS().counters.nextMilkNo++;
       const rec={id:Date.now()+Math.random(),serialNo:sr,date:todayIso(),time:nowHms(),milkType:milkType,liters:l,rate:r,amount:smp?0:round2(l*r),paymentType:milkPay,customerName:milkPay==='deposit'?cust:'',isSample:smp};
       POS().milkSales.push(rec);saveDB();
-      $('#pos-print-area').innerHTML=`<div class="pos-rec-box"><div class="rt gu">${esc(S().pos.milkTitle)}</div><div class="rw"><span>નં. ${toGu(rec.serialNo)}</span><span>${dmy(rec.date)}</span></div><div class="rw"><span>પ્રકાર:</span><span>${rec.paymentType==='deposit'?'ડિપોઝિટ':'રોકડ'}</span></div>${rec.customerName?`<div class="rw"><span>ગ્રાહક:</span><span>${esc(rec.customerName)}</span></div>`:''}<div class="rw"><span>દૂધ:</span><span>${rec.milkType}${rec.isSample?' (સેમ્પલ)':''}</span></div><div class="rw"><span>લીટર:</span><span>${toGu(rec.liters.toFixed(1))} × ₹${toGu(rec.rate)}</span></div><div class="rw tot"><span>કુલ રકમ:</span><span>₹ ${toGu(rec.amount.toFixed(2))}</span></div></div>`;
+      $('#pos-print-area').innerHTML=`<div class="pos-rec-box"><div class="rt gu">${esc(S().pos.milkTitle)}</div><div class="rw"><span>નં. ${toGu(rec.serialNo)}</span><span>${dmy(rec.date)}</span></div><div class="rw"><span>પ્રકાર:</span><span>${rec.paymentType==='deposit'?'ડિપોઝિટ':'રોકડ'}</span></div>${rec.customerName?`<div class="rw"><span>ગ્રાહક:</span><span>${esc(rec.customerName)}</span></div>`:''}<div class="rw"><span>દૂધ:</span><span>${rec.milkType}${rec.isSample?' (સેમ્પલ)':''}</span></div><div class="rw"><span>લીટર:</span><span>${toGu(rec.liters.toFixed(1))} × Rs.${toGu(rec.rate)}</span></div><div class="rw tot"><span>કુલ રકમ:</span><span>Rs. ${toGu(rec.amount.toFixed(2))}</span></div></div>`;
       triggerPosPrint(()=>{go('pos-milk');toast(`Milk Slip #${rec.serialNo} added`);});
     };
   }else if(p==='pos-summary'){
@@ -250,12 +250,12 @@ function afterRender(p){
     };
     $('#btn-ps-th-list').onclick=()=>{
       const L=getFilteredPosSlips();if(!L.length){toast('No slips to print');return;}
-      printPosThermalDoc(S().society.nameGu,`Slip List (${slipFilterDate?dmy(slipFilterDate):'All'})`,L.map(s=>[`#${s.slipNo} ${s.time.slice(0,5)} ${s.text}`,`₹${fmt(s.amount,2)}`]),[`Total (${L.length})`,`₹${fmt(sum(L,s=>s.amount),2)}`]);
+      printPosThermalDoc(S().society.nameGu,`Slip List (${slipFilterDate?dmy(slipFilterDate):'All'})`,L.map(s=>[`#${s.slipNo} ${s.time.slice(0,5)} ${s.text}`,`Rs.${fmt(s.amount,2)}`]),[`Total (${L.length})`,`Rs.${fmt(sum(L,s=>s.amount),2)}`]);
     };
     $('#btn-ps-th-sum').onclick=()=>{
       const L=getFilteredPosSlips();if(!L.length){toast('No slips to print');return;}
       const byT={};L.forEach(s=>{byT[s.type]=byT[s.type]||{c:0,t:0};byT[s.type].c++;byT[s.type].t+=num(s.amount);});
-      printPosThermalDoc(S().society.nameGu,`Summary (${slipFilterDate?dmy(slipFilterDate):'All'})`,Object.keys(byT).map(tp=>[`${tp} (${byT[tp].c})`,`₹${fmt(byT[tp].t,2)}`]),[`Total (${L.length})`,`₹${fmt(sum(L,s=>s.amount),2)}`]);
+      printPosThermalDoc(S().society.nameGu,`Summary (${slipFilterDate?dmy(slipFilterDate):'All'})`,Object.keys(byT).map(tp=>[`${tp} (${byT[tp].c})`,`Rs.${fmt(byT[tp].t,2)}`]),[`Total (${L.length})`,`Rs.${fmt(sum(L,s=>s.amount),2)}`]);
     };
   }else if(p==='pos-passes'){
     const updPass=()=>{$('#pass-pv-no').textContent=$('#pass-no').value||1;$('#pass-pv-dt').textContent=dmy($('#pass-date').value||todayIso());};
